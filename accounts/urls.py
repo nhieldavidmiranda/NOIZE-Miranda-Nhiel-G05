@@ -4,6 +4,10 @@ from django.urls import path
 from .forms import LoginForm
 from .views import (
     AdminDashboardView,
+    CategoryCreateView,
+    CategoryDeleteView,
+    CategoryListView,
+    CategoryUpdateView,
     DashboardRedirectView,
     ProfileView,
     SignUpView,
@@ -26,4 +30,10 @@ urlpatterns = [
     path("dashboard/admin/", AdminDashboardView.as_view(), name="admin_dashboard"),
     path("dashboard/user/", UserDashboardView.as_view(), name="user_dashboard"),
     path("profile/", ProfileView.as_view(), name="profile"),
+
+    # Categories (admin only)
+    path("categories/", CategoryListView.as_view(), name="category_list"),
+    path("categories/add/", CategoryCreateView.as_view(), name="category_add"),
+    path("categories/<int:pk>/edit/", CategoryUpdateView.as_view(), name="category_edit"),
+    path("categories/<int:pk>/delete/", CategoryDeleteView.as_view(), name="category_delete"),
 ]
