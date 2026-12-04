@@ -7,10 +7,12 @@
 
 <div class="card shadow-sm mb-3">
   <div class="card-body">
-    <h5 class="card-title">Your soundboard</h5>
-    <p class="card-text text-muted mb-0">
-      Browse sounds, save favorites, and upload your own clips. These features are coming soon.
+    <h5 class="card-title">Sound library</h5>
+    <p class="card-text text-muted">
+      Play built-in sounds, and upload and manage your own custom clips.
     </p>
+    <a class="btn btn-dark btn-sm" href="{% url 'sound_list' %}">Open sound library</a>
+    <a class="btn btn-outline-dark btn-sm" href="{% url 'sound_add' %}">+ Upload a sound</a>
   </div>
 </div>
 {% endblock %}

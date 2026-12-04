@@ -11,6 +11,10 @@ from .views import (
     DashboardRedirectView,
     ProfileView,
     SignUpView,
+    SoundCreateView,
+    SoundDeleteView,
+    SoundListView,
+    SoundUpdateView,
     UserDashboardView,
 )
 
@@ -36,4 +40,10 @@ urlpatterns = [
     path("categories/add/", CategoryCreateView.as_view(), name="category_add"),
     path("categories/<int:pk>/edit/", CategoryUpdateView.as_view(), name="category_edit"),
     path("categories/<int:pk>/delete/", CategoryDeleteView.as_view(), name="category_delete"),
+
+    # Sounds
+    path("sounds/", SoundListView.as_view(), name="sound_list"),
+    path("sounds/add/", SoundCreateView.as_view(), name="sound_add"),
+    path("sounds/<int:pk>/edit/", SoundUpdateView.as_view(), name="sound_edit"),
+    path("sounds/<int:pk>/delete/", SoundDeleteView.as_view(), name="sound_delete"),
 ]

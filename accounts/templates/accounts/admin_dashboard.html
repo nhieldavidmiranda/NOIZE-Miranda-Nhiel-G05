@@ -17,10 +17,12 @@
 
 <div class="card shadow-sm mb-3">
   <div class="card-body">
-    <h5 class="card-title">Built-in sounds</h5>
-    <p class="card-text text-muted mb-0">
-      Manage the built-in sound library. This feature is coming soon.
+    <h5 class="card-title">Sound library</h5>
+    <p class="card-text text-muted">
+      Manage the built-in sounds, and review every sound users have uploaded.
     </p>
+    <a class="btn btn-dark btn-sm" href="{% url 'sound_list' %}">Manage sounds</a>
+    <a class="btn btn-outline-dark btn-sm" href="{% url 'sound_add' %}">+ Add built-in sound</a>
   </div>
 </div>
 

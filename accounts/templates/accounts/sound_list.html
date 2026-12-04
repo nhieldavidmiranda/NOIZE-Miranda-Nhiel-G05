@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+
+{% block title %}Sounds | NOIZE{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h3 class="mb-0">Sound library</h3>
+  <a class="btn btn-dark btn-sm" href="{% url 'sound_add' %}">+ Add sound</a>
+</div>
+
+<form method="get" class="mb-3">
+  <div class="input-group">
+    <select name="category" class="form-select">
+      <option value="">All categories</option>
+      {% for category in categories %}
+        <option value="{{ category.pk }}"
+                {% if selected_category == category.pk|stringformat:"s" %}selected{% endif %}>
+          {{ category.name }}
+        </option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-outline-secondary" type="submit">Filter</button>
+  </div>
+</form>
+
+{% for sound in sounds %}
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <div>
+          <h5 class="card-title mb-1">{{ sound.title }}</h5>
+          <span class="badge bg-secondary">{{ sound.category.name }}</span>
+          {% if sound.is_custom %}
+            <span class="badge bg-info text-dark">Custom</span>
+          {% else %}
+            <span class="badge bg-dark">Built-in</span>
+          {% endif %}
+          <span class="text-muted small ms-1">{{ sound.duration_seconds }}s</span>
+          {% if user.is_staff and sound.is_custom %}
+            <span class="text-muted small ms-1">by {{ sound.uploaded_by.username }}</span>
+          {% endif %}
+        </div>
+
+        {% if sound.can_modify %}
+          <div class="text-nowrap">
+            <a class="btn btn-outline-secondary btn-sm"
+               href="{% url 'sound_edit' sound.pk %}">Edit</a>
+            <a class="btn btn-outline-danger btn-sm"
+               href="{% url 'sound_delete' sound.pk %}">Delete</a>
+          </div>
+        {% endif %}
+      </div>
+
+      <audio controls preload="none" class="w-100">
+        <source src="{{ sound.file_path.url }}">
+        Your browser does not support audio playback.
+      </audio>
+    </div>
+  </div>
+{% empty %}
+  <div class="card shadow-sm">
+    <div class="card-body text-center text-muted py-4">
+      No sounds here yet.
+      <a href="{% url 'sound_add' %}">Add the first one.</a>
+    </div>
+  </div>
+{% endfor %}
+
+<a class="d-inline-block mt-2" href="{% url 'dashboard' %}">&larr; Back to dashboard</a>
+{% endblock %}
