@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+
+{% block title %}Access denied | NOIZE{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm text-center border-danger">
+  <div class="card-body py-5">
+    <h1 class="display-4 fw-bold">403</h1>
+    <h4 class="mb-3">Access denied</h4>
+    <p class="text-muted">
+      You do not have permission to open this page.
+    </p>
+    <a class="btn btn-dark" href="{% url 'dashboard' %}">Go to my dashboard</a>
+  </div>
+</div>
+{% endblock %}
