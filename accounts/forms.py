@@ -3,7 +3,7 @@ from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.models import User
 from django.db import transaction
 
-from .models import UserProfile, UserSetting
+from .models import Category, UserProfile, UserSetting
 
 
 class BootstrapMixin:
@@ -76,3 +76,22 @@ class ProfileForm(BootstrapMixin, forms.ModelForm):
         self.user.email = self.cleaned_data["email"]
         self.user.save()
         return profile
+
+
+class CategoryForm(BootstrapMixin, forms.ModelForm):
+    """Used by admins to add and edit categories."""
+
+    class Meta:
+        model = Category
+        fields = ("name", "description")
+
+    def clean_name(self):
+        name = self.cleaned_data["name"].strip()
+        if not name:
+            raise forms.ValidationError("Category name cannot be empty.")
+        duplicates = Category.objects.filter(name__iexact=name)
+        if self.instance.pk:
+            duplicates = duplicates.exclude(pk=self.instance.pk)
+        if duplicates.exists():
+            raise forms.ValidationError("A category with this name already exists.")
+        return name
