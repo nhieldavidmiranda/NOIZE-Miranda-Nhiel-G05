@@ -67,3 +67,48 @@ class Category(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class Sound(models.Model):
+    sound_id = models.AutoField(primary_key=True)
+    title = models.CharField(max_length=100)
+    file_path = models.FileField(upload_to="sounds/")
+    duration_seconds = models.DecimalField(max_digits=5, decimal_places=2)
+    category = models.ForeignKey(
+        Category,
+        on_delete=models.PROTECT,
+        related_name="sounds",
+    )
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="custom_sounds",
+    )
+    is_custom = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "sound"
+        ordering = ["title"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(duration_seconds__gt=0, duration_seconds__lte=30),
+                name="chk_sound_duration",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    models.Q(is_custom=True, uploaded_by__isnull=False)
+                    | models.Q(is_custom=False, uploaded_by__isnull=True)
+                ),
+                name="chk_sound_custom_has_owner",
+            ),
+            models.UniqueConstraint(
+                fields=["uploaded_by", "title"],
+                name="uq_sound_owner_title",
+            ),
+        ]
+
+    def __str__(self):
+        return self.title
