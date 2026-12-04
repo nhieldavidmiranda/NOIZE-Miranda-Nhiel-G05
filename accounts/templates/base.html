@@ -18,6 +18,7 @@
           {{ user.username }}
           {% if user.is_staff %}<span class="badge bg-warning text-dark">Admin</span>{% endif %}
         </span>
+                <a class="btn btn-outline-light btn-sm" href="{% url 'profile' %}">Profile</a>
         <form method="post" action="{% url 'logout' %}" class="m-0">
           {% csrf_token %}
           <button class="btn btn-outline-light btn-sm" type="submit">Log out</button>
