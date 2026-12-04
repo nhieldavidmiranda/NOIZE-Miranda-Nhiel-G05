@@ -3,9 +3,10 @@ from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.views import View
-from django.views.generic import CreateView, TemplateView
+from django.views.generic import CreateView, TemplateView, UpdateView
 
-from .forms import SignUpForm
+from .forms import ProfileForm, SignUpForm
+from .models import UserProfile, UserSetting
 
 
 class SignUpView(CreateView):
@@ -44,3 +45,34 @@ class UserDashboardView(LoginRequiredMixin, UserPassesTestMixin, TemplateView):
 
     def test_func(self):
         return not self.request.user.is_staff
+
+
+class ProfileView(LoginRequiredMixin, UpdateView):
+    """Lets a logged-in user view and edit ONLY their own profile."""
+
+    form_class = ProfileForm
+    template_name = "accounts/profile.html"
+    success_url = reverse_lazy("profile")
+
+    def get_object(self, queryset=None):
+        # Always the logged-in user's own profile. There is no ID in the URL,
+        # so nobody can open or edit someone else's profile.
+        user = self.request.user
+        profile, _ = UserProfile.objects.get_or_create(
+            user=user, defaults={"display_name": user.username}
+        )
+        UserSetting.objects.get_or_create(user=user)
+        return profile
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = self.request.user
+        return kwargs
+
+    def form_valid(self, form):
+        messages.success(self.request, "Profile updated successfully.")
+        return super().form_valid(form)
+
+    def form_invalid(self, form):
+        messages.error(self.request, "Please fix the errors below and try again.")
+        return super().form_invalid(form)

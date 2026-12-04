@@ -5,6 +5,7 @@ from .forms import LoginForm
 from .views import (
     AdminDashboardView,
     DashboardRedirectView,
+    ProfileView,
     SignUpView,
     UserDashboardView,
 )
@@ -24,4 +25,5 @@ urlpatterns = [
     path("dashboard/", DashboardRedirectView.as_view(), name="dashboard"),
     path("dashboard/admin/", AdminDashboardView.as_view(), name="admin_dashboard"),
     path("dashboard/user/", UserDashboardView.as_view(), name="user_dashboard"),
+    path("profile/", ProfileView.as_view(), name="profile"),
 ]
