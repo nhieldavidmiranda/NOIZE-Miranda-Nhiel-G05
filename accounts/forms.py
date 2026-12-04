@@ -1,5 +1,5 @@
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.models import User
 from django.db import transaction
 
@@ -39,3 +39,8 @@ class SignUpForm(BootstrapMixin, UserCreationForm):
         )
         UserSetting.objects.create(user=user)
         return user
+
+
+class LoginForm(BootstrapMixin, AuthenticationForm):
+    """Login form with Bootstrap styling."""
+    pass
