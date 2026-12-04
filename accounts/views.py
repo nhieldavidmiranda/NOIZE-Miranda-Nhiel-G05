@@ -1,6 +1,6 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
-from django.db.models import ProtectedError
+from django.db.models import ProtectedError, Q
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
 from django.views import View
@@ -12,8 +12,8 @@ from django.views.generic import (
     UpdateView,
 )
 
-from .forms import CategoryForm, ProfileForm, SignUpForm
-from .models import Category, UserProfile, UserSetting
+from .forms import CategoryForm, ProfileForm, SignUpForm, SoundForm
+from .models import Category, Sound, UserProfile, UserSetting
 
 
 class SignUpView(CreateView):
@@ -143,4 +143,101 @@ class CategoryDeleteView(AdminRequiredMixin, DeleteView):
             )
             return redirect("category_list")
         messages.success(self.request, "Category deleted.")
+        return response
+
+
+# ---------- Sounds ----------
+
+def can_modify_sound(user, sound):
+    """BR-09: only the owner may change a custom sound; only admins change built-in ones."""
+    if sound.is_custom:
+        return sound.uploaded_by_id == user.pk
+    return user.is_staff
+
+
+class SoundListView(LoginRequiredMixin, ListView):
+    """Admins see every sound. Users see built-in sounds plus their own."""
+
+    template_name = "accounts/sound_list.html"
+    context_object_name = "sounds"
+
+    def get_queryset(self):
+        user = self.request.user
+        sounds = Sound.objects.select_related("category", "uploaded_by")
+        if not user.is_staff:
+            sounds = sounds.filter(Q(is_custom=False) | Q(uploaded_by=user))
+
+        category_id = self.request.GET.get("category")
+        if category_id and category_id.isdigit():
+            sounds = sounds.filter(category_id=int(category_id))
+        return sounds
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        sounds = list(context["sounds"])
+        for sound in sounds:
+            sound.can_modify = can_modify_sound(self.request.user, sound)
+        context["sounds"] = sounds
+        context["categories"] = Category.objects.all()
+        context["selected_category"] = self.request.GET.get("category", "")
+        return context
+
+
+class SoundCreateView(LoginRequiredMixin, CreateView):
+    model = Sound
+    form_class = SoundForm
+    template_name = "accounts/sound_form.html"
+    success_url = reverse_lazy("sound_list")
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = self.request.user
+        return kwargs
+
+    def form_valid(self, form):
+        messages.success(self.request, "Sound added successfully.")
+        return super().form_valid(form)
+
+    def form_invalid(self, form):
+        messages.error(self.request, "Please fix the errors below and try again.")
+        return super().form_invalid(form)
+
+
+class SoundOwnerMixin(LoginRequiredMixin, UserPassesTestMixin):
+    """Blocks anyone who is not allowed to change this particular sound."""
+
+    def test_func(self):
+        return can_modify_sound(self.request.user, self.get_object())
+
+
+class SoundUpdateView(SoundOwnerMixin, UpdateView):
+    model = Sound
+    form_class = SoundForm
+    template_name = "accounts/sound_form.html"
+    success_url = reverse_lazy("sound_list")
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = self.request.user
+        return kwargs
+
+    def form_valid(self, form):
+        messages.success(self.request, "Sound updated successfully.")
+        return super().form_valid(form)
+
+    def form_invalid(self, form):
+        messages.error(self.request, "Please fix the errors below and try again.")
+        return super().form_invalid(form)
+
+
+class SoundDeleteView(SoundOwnerMixin, DeleteView):
+    model = Sound
+    template_name = "accounts/sound_confirm_delete.html"
+    success_url = reverse_lazy("sound_list")
+
+    def form_valid(self, form):
+        audio_file = self.object.file_path
+        response = super().form_valid(form)
+        audio_file.delete(save=False)  # also remove the file from media storage
+        messages.success(self.request, "Sound deleted.")
         return response
