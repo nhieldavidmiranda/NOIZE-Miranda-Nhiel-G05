@@ -2,7 +2,12 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 
 from .forms import LoginForm
-from .views import SignUpView
+from .views import (
+    AdminDashboardView,
+    DashboardRedirectView,
+    SignUpView,
+    UserDashboardView,
+)
 
 urlpatterns = [
     path("signup/", SignUpView.as_view(), name="signup"),
@@ -16,4 +21,7 @@ urlpatterns = [
         name="login",
     ),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    path("dashboard/", DashboardRedirectView.as_view(), name="dashboard"),
+    path("dashboard/admin/", AdminDashboardView.as_view(), name="admin_dashboard"),
+    path("dashboard/user/", UserDashboardView.as_view(), name="user_dashboard"),
 ]

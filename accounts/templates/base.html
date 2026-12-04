@@ -8,13 +8,29 @@
 </head>
 <body class="bg-light">
 
-<nav class="navbar navbar-dark bg-dark">
+<nav class="navbar navbar-expand navbar-dark bg-dark">
   <div class="container">
-    <span class="navbar-brand fw-bold">NOIZE</span>
+    <a class="navbar-brand fw-bold" href="{% url 'dashboard' %}">NOIZE</a>
+
+    <div class="ms-auto d-flex align-items-center gap-2">
+      {% if user.is_authenticated %}
+        <span class="navbar-text text-light small me-2">
+          {{ user.username }}
+          {% if user.is_staff %}<span class="badge bg-warning text-dark">Admin</span>{% endif %}
+        </span>
+        <form method="post" action="{% url 'logout' %}" class="m-0">
+          {% csrf_token %}
+          <button class="btn btn-outline-light btn-sm" type="submit">Log out</button>
+        </form>
+      {% else %}
+        <a class="btn btn-outline-light btn-sm" href="{% url 'login' %}">Log in</a>
+        <a class="btn btn-light btn-sm" href="{% url 'signup' %}">Sign up</a>
+      {% endif %}
+    </div>
   </div>
 </nav>
 
-<div class="container mt-4" style="max-width: 520px;">
+<div class="container mt-4" style="max-width: 720px;">
   {% for message in messages %}
     <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
       {{ message }}

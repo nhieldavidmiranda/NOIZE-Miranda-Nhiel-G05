@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+
+{% block title %}My Dashboard | NOIZE{% endblock %}
+
+{% block content %}
+<h3 class="mb-3">Welcome, {{ user.profile.display_name }}!</h3>
+
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <h5 class="card-title">Your soundboard</h5>
+    <p class="card-text text-muted mb-0">
+      Browse sounds, save favorites, and upload your own clips. These features are coming soon.
+    </p>
+  </div>
+</div>
+{% endblock %}
