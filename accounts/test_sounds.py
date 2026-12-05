@@ -1,10 +1,11 @@
 from decimal import Decimal
 
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import IntegrityError, transaction
 from django.urls import reverse
 
 from .factories import PASSWORD, MediaTestCase, make_sound, make_user, make_wav
-from .models import Category, Sound
+from .models import Category, Favorite, Sound
 
 
 class SoundCreateTests(MediaTestCase):
@@ -228,3 +229,149 @@ class CategoryTests(MediaTestCase):
         response = self.client.post(url)
         self.assertRedirects(response, reverse("category_list"))
         self.assertFalse(Category.objects.filter(pk=self.category.pk).exists())
+        
+
+class SoundSearchTests(MediaTestCase):
+    def setUp(self):
+        self.animals = Category.objects.create(name="Animals")
+        self.music = Category.objects.create(name="Music")
+        self.alice = make_user("alice")
+        self.bob = make_user("bob")
+        make_sound("Dog Bark", self.animals)
+        make_sound("Cat Meow", self.animals)
+        make_sound("Gong", self.music)
+        make_sound("Bob Dog Secret", self.animals, owner=self.bob)
+        self.client.login(username="alice", password=PASSWORD)
+
+    def titles(self, **params):
+        response = self.client.get(reverse("sound_list"), params)
+        self.assertEqual(response.status_code, 200)
+        return sorted(sound.title for sound in response.context["sounds"])
+
+    def test_search_finds_sound_by_title(self):
+        self.assertEqual(self.titles(q="dog"), ["Dog Bark"])
+
+    def test_search_ignores_letter_case(self):
+        self.assertEqual(self.titles(q="DOG"), ["Dog Bark"])
+
+    def test_search_matches_category_name(self):
+        self.assertEqual(self.titles(q="anim"), ["Cat Meow", "Dog Bark"])
+
+    def test_search_with_no_match_returns_nothing(self):
+        self.assertEqual(self.titles(q="zzzz"), [])
+
+    def test_search_combines_with_category_filter(self):
+        self.assertEqual(self.titles(q="dog", category=self.music.pk), [])
+        self.assertEqual(self.titles(q="dog", category=self.animals.pk), ["Dog Bark"])
+
+    def test_search_never_shows_another_users_sound(self):
+        self.assertNotIn("Bob Dog Secret", self.titles(q="dog"))
+
+    def test_blank_search_shows_everything_allowed(self):
+        self.assertEqual(self.titles(q="   "), ["Cat Meow", "Dog Bark", "Gong"])
+
+    def test_special_characters_and_long_text_do_not_crash(self):
+        for text in ["%", "_", "'", '"; DROP TABLE sound;--', "<script>x</script>", "a" * 500]:
+            with self.subTest(text=text[:20]):
+                self.titles(q=text)
+
+    def test_search_requires_login(self):
+        self.client.logout()
+        url = reverse("sound_list")
+        response = self.client.get(url, {"q": "dog"})
+        self.assertRedirects(response, f"{reverse('login')}?next={url}%3Fq%3Ddog")
+        
+
+class FavoriteTests(MediaTestCase):
+    def setUp(self):
+        self.category = Category.objects.create(name="Memes")
+        self.alice = make_user("alice")
+        self.bob = make_user("bob")
+        self.builtin = make_sound("Builtin", self.category)
+        self.other_builtin = make_sound("Other", self.category)
+        self.bob_sound = make_sound("Bob Sound", self.category, owner=self.bob)
+        self.client.login(username="alice", password=PASSWORD)
+
+    def toggle(self, sound, **data):
+        url = reverse("favorite_toggle", kwargs={"pk": sound.pk})
+        return self.client.post(url, data)
+
+    def test_first_click_adds_a_favorite(self):
+        response = self.toggle(self.builtin)
+        self.assertRedirects(response, reverse("sound_list"))
+        self.assertTrue(
+            Favorite.objects.filter(user=self.alice, sound=self.builtin).exists()
+        )
+
+    def test_second_click_removes_the_favorite(self):
+        self.toggle(self.builtin)
+        self.toggle(self.builtin)
+        self.assertFalse(
+            Favorite.objects.filter(user=self.alice, sound=self.builtin).exists()
+        )
+
+    def test_database_blocks_a_duplicate_favorite(self):
+        Favorite.objects.create(user=self.alice, sound=self.builtin)
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Favorite.objects.create(user=self.alice, sound=self.builtin)
+        self.assertEqual(Favorite.objects.count(), 1)
+
+    def test_user_can_favorite_their_own_custom_sound(self):
+        mine = make_sound("Mine", self.category, owner=self.alice)
+        self.toggle(mine)
+        self.assertTrue(Favorite.objects.filter(user=self.alice, sound=mine).exists())
+
+    def test_toggle_does_not_accept_get_requests(self):
+        url = reverse("favorite_toggle", kwargs={"pk": self.builtin.pk})
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.assertEqual(Favorite.objects.count(), 0)
+
+    def test_toggle_requires_login(self):
+        self.client.logout()
+        url = reverse("favorite_toggle", kwargs={"pk": self.builtin.pk})
+        response = self.client.post(url)
+        self.assertRedirects(response, f"{reverse('login')}?next={url}")
+        self.assertEqual(Favorite.objects.count(), 0)
+
+    def test_cannot_favorite_another_users_custom_sound(self):
+        response = self.toggle(self.bob_sound)
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(Favorite.objects.count(), 0)
+
+    def test_unknown_sound_id_returns_404(self):
+        url = reverse("favorite_toggle", kwargs={"pk": 999999})
+        self.assertEqual(self.client.post(url).status_code, 404)
+
+    def test_favorites_page_requires_login(self):
+        self.client.logout()
+        url = reverse("favorite_list")
+        response = self.client.get(url)
+        self.assertRedirects(response, f"{reverse('login')}?next={url}")
+
+    def test_favorites_page_shows_only_my_own_favorites(self):
+        Favorite.objects.create(user=self.alice, sound=self.builtin)
+        Favorite.objects.create(user=self.bob, sound=self.bob_sound)
+        Favorite.objects.create(user=self.bob, sound=self.other_builtin)
+        response = self.client.get(reverse("favorite_list"))
+        self.assertEqual(response.status_code, 200)
+        titles = [favorite.sound.title for favorite in response.context["favorites"]]
+        self.assertEqual(titles, ["Builtin"])
+
+    def test_toggle_returns_to_the_page_the_user_came_from(self):
+        response = self.toggle(self.builtin, next="/sounds/?q=bui")
+        self.assertRedirects(response, "/sounds/?q=bui", fetch_redirect_response=False)
+
+    def test_toggle_ignores_a_redirect_to_another_website(self):
+        response = self.toggle(self.builtin, next="https://evil.example.com/")
+        self.assertRedirects(response, reverse("sound_list"))
+
+    def test_library_marks_which_sounds_are_favorites(self):
+        Favorite.objects.create(user=self.alice, sound=self.builtin)
+        response = self.client.get(reverse("sound_list"))
+        flags = {sound.title: sound.is_favorite for sound in response.context["sounds"]}
+        self.assertEqual(flags, {"Builtin": True, "Other": False})
+
+    def test_deleting_a_sound_removes_its_favorites(self):
+        Favorite.objects.create(user=self.alice, sound=self.builtin)
+        self.builtin.delete()
+        self.assertEqual(Favorite.objects.count(), 0)

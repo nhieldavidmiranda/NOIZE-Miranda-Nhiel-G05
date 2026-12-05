@@ -7,18 +7,24 @@ from .views import (
     CategoryListView,
     CategoryUpdateView,
     DashboardRedirectView,
+    FavoriteListView,
+    FavoriteToggleView,
+    HomeView,
     MessageLoginView,
     MessageLogoutView,
+    PlaybackSettingsView,
     ProfileView,
     SignUpView,
     SoundCreateView,
     SoundDeleteView,
     SoundListView,
     SoundUpdateView,
+    ThemeToggleView,
     UserDashboardView,
 )
 
 urlpatterns = [
+    path("", HomeView.as_view(), name="home"),
     path("signup/", SignUpView.as_view(), name="signup"),
     path("login/", MessageLoginView.as_view(), name="login"),
     path("logout/", MessageLogoutView.as_view(), name="logout"),
@@ -38,4 +44,12 @@ urlpatterns = [
     path("sounds/add/", SoundCreateView.as_view(), name="sound_add"),
     path("sounds/<int:pk>/edit/", SoundUpdateView.as_view(), name="sound_edit"),
     path("sounds/<int:pk>/delete/", SoundDeleteView.as_view(), name="sound_delete"),
+
+    # Favorites
+    path("favorites/", FavoriteListView.as_view(), name="favorite_list"),
+    path("sounds/<int:pk>/favorite/", FavoriteToggleView.as_view(), name="favorite_toggle"),
+
+    # Theme and playback settings
+    path("theme/toggle/", ThemeToggleView.as_view(), name="theme_toggle"),
+    path("settings/", PlaybackSettingsView.as_view(), name="playback_settings"),
 ]
