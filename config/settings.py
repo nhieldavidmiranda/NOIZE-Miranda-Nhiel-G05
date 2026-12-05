@@ -141,3 +141,7 @@ LOGOUT_REDIRECT_URL = "login"
 MESSAGE_TAGS = {
     message_constants.ERROR: "danger",
 }
+
+
+# Test runner that keeps the test database (Supabase pooler cannot drop it)
+TEST_RUNNER = "config.test_runner.KeepDBRunner"
