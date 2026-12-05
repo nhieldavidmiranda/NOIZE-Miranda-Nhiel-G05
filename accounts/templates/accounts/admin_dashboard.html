@@ -7,10 +7,22 @@
 
 <div class="card shadow-sm mb-3">
   <div class="card-body">
-    <h5 class="card-title">Library management</h5>
-    <p class="card-text text-muted mb-0">
-      Manage built-in sounds, categories, and tags. These features are coming soon.
+    <h5 class="card-title">Categories</h5>
+    <p class="card-text text-muted">
+      Add, edit, and delete the categories that sounds are organized under.
     </p>
+    <a class="btn btn-dark btn-sm" href="{% url 'category_list' %}">Manage categories</a>
+  </div>
+</div>
+
+<div class="card shadow-sm mb-3">
+  <div class="card-body">
+    <h5 class="card-title">Sound library</h5>
+    <p class="card-text text-muted">
+      Manage the built-in sounds, and review every sound users have uploaded.
+    </p>
+    <a class="btn btn-dark btn-sm" href="{% url 'sound_list' %}">Manage sounds</a>
+    <a class="btn btn-outline-dark btn-sm" href="{% url 'sound_add' %}">+ Add built-in sound</a>
   </div>
 </div>
 

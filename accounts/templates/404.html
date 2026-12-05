@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+
+{% block title %}Page not found | NOIZE{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm text-center">
+  <div class="card-body py-5">
+    <h1 class="display-4 fw-bold">404</h1>
+    <h4 class="mb-3">Page not found</h4>
+    <p class="text-muted">
+      The page you are looking for does not exist, or the item has been removed.
+    </p>
+    <a class="btn btn-dark" href="{% url 'dashboard' %}">Go to my dashboard</a>
+  </div>
+</div>
+{% endblock %}

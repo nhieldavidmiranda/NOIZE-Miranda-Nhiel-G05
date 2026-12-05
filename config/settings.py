@@ -5,19 +5,24 @@ Django settings for config project.
 from pathlib import Path
 import os
 from dotenv import load_dotenv
+from django.contrib.messages import constants as message_constants
 
 load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# Secrets come from the .env file
+# Secrets and environment-specific values come from the .env file
 SECRET_KEY = os.getenv("SECRET_KEY")
 
-DEBUG = True
+# DEBUG is OFF unless .env explicitly says DEBUG=True
+DEBUG = os.getenv("DEBUG", "False").strip().lower() == "true"
 
-# Allow Codespaces URLs
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", ".app.github.dev"]
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv("ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+    if host.strip()
+]
 CSRF_TRUSTED_ORIGINS = ["https://*.app.github.dev"]
 
 
@@ -125,11 +130,18 @@ MAILERS = {
 
 
 # Login / logout redirects
+
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"
 LOGOUT_REDIRECT_URL = "login"
-from django.contrib.messages import constants as message_constants
+
+
+# Show error messages as Bootstrap red alerts
 
 MESSAGE_TAGS = {
     message_constants.ERROR: "danger",
 }
+
+
+# Test runner that keeps the test database (Supabase pooler cannot drop it)
+TEST_RUNNER = "config.test_runner.KeepDBRunner"
