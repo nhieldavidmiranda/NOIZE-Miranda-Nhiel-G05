@@ -9,6 +9,7 @@ from .views import (
     DashboardRedirectView,
     FavoriteListView,
     FavoriteToggleView,
+    HomeView,
     MessageLoginView,
     MessageLogoutView,
     ProfileView,
@@ -21,6 +22,7 @@ from .views import (
 )
 
 urlpatterns = [
+    path("", HomeView.as_view(), name="home"),
     path("signup/", SignUpView.as_view(), name="signup"),
     path("login/", MessageLoginView.as_view(), name="login"),
     path("logout/", MessageLogoutView.as_view(), name="logout"),

@@ -1,0 +1,73 @@
+{% extends 'base.html' %}
+
+{% block title %}NOIZE | Personalized Soundboard{% endblock %}
+
+{% block content %}
+<div class="text-center py-5">
+  <h1 class="display-3 fw-bold mb-3">NOIZE</h1>
+  <p class="lead text-muted mb-4">
+    Find, play, and save the sounds you use most, all in one personal soundboard.
+  </p>
+
+  {% if user.is_authenticated %}
+    <p class="mb-3">Welcome back, <strong>{{ user.username }}</strong>.</p>
+    <a class="btn btn-dark btn-lg me-2" href="{% url 'sound_list' %}">Open sound library</a>
+    <a class="btn btn-outline-dark btn-lg" href="{% url 'dashboard' %}">My dashboard</a>
+  {% else %}
+    <a class="btn btn-dark btn-lg me-2" href="{% url 'signup' %}">Get started</a>
+    <a class="btn btn-outline-dark btn-lg" href="{% url 'login' %}">Log in</a>
+  {% endif %}
+</div>
+
+<div class="row text-center g-3 mb-4">
+  <div class="col-6">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <div class="display-6 fw-bold">{{ sound_count }}</div>
+        <div class="text-muted">built-in sounds</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <div class="display-6 fw-bold">{{ category_count }}</div>
+        <div class="text-muted">categories</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-12 col-md-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <h5 class="card-title">Play and search</h5>
+        <p class="card-text text-muted mb-0">
+          Browse sounds by category, search by title, and play them right in your browser.
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <h5 class="card-title">Save favorites</h5>
+        <p class="card-text text-muted mb-0">
+          Star the sounds you love and find them again on your own favorites page.
+        </p>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-md-4">
+    <div class="card shadow-sm h-100">
+      <div class="card-body">
+        <h5 class="card-title">Upload your own</h5>
+        <p class="card-text text-muted mb-0">
+          Add your own clips (MP3, WAV, or OGG up to 30 seconds) and keep them private.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

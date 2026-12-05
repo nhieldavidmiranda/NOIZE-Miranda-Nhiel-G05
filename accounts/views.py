@@ -330,3 +330,17 @@ class MessageLogoutView(auth_views.LogoutView):
         response = super().post(request, *args, **kwargs)
         messages.info(request, "You have been logged out.")
         return response
+    
+
+# ---------- Landing page ----------
+
+class HomeView(TemplateView):
+    """Public welcome page. Works for visitors and for logged-in users."""
+
+    template_name = "accounts/home.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["sound_count"] = Sound.objects.filter(is_custom=False).count()
+        context["category_count"] = Category.objects.count()
+        return context
