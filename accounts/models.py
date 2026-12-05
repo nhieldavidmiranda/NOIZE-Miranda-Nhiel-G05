@@ -120,3 +120,32 @@ class Sound(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class Favorite(models.Model):
+    favorite_id = models.AutoField(primary_key=True)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="favorites",
+    )
+    sound = models.ForeignKey(
+        Sound,
+        on_delete=models.CASCADE,
+        related_name="favorites",
+    )
+    added_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = "favorite"
+        ordering = ["-added_at"]
+        constraints = [
+            # BR-10: a user can favorite a given sound only once.
+            models.UniqueConstraint(
+                fields=["user", "sound"],
+                name="uq_favorite_user_sound",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.user} likes {self.sound}"
