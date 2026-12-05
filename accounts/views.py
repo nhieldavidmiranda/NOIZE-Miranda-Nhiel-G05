@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.contrib.auth import views as auth_views
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db.models import ProtectedError, Q
 from django.shortcuts import redirect
@@ -12,7 +13,7 @@ from django.views.generic import (
     UpdateView,
 )
 
-from .forms import CategoryForm, ProfileForm, SignUpForm, SoundForm
+from .forms import CategoryForm, LoginForm, ProfileForm, SignUpForm, SoundForm
 from .models import Category, Sound, UserProfile, UserSetting
 
 
@@ -240,4 +241,24 @@ class SoundDeleteView(SoundOwnerMixin, DeleteView):
         response = super().form_valid(form)
         audio_file.delete(save=False)  # also remove the file from media storage
         messages.success(self.request, "Sound deleted.")
+        return response
+
+
+# ---------- Login / logout with messages ----------
+
+class MessageLoginView(auth_views.LoginView):
+    template_name = "accounts/login.html"
+    authentication_form = LoginForm
+    redirect_authenticated_user = True
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(self.request, f"Welcome back, {form.get_user().username}!")
+        return response
+
+
+class MessageLogoutView(auth_views.LogoutView):
+    def post(self, request, *args, **kwargs):
+        response = super().post(request, *args, **kwargs)
+        messages.info(request, "You have been logged out.")
         return response
