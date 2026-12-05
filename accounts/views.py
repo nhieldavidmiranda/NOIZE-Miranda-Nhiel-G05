@@ -2,8 +2,9 @@ from django.contrib import messages
 from django.contrib.auth import views as auth_views
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db.models import ProtectedError, Q
-from django.shortcuts import redirect
-from django.urls import reverse_lazy
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse, reverse_lazy
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 from django.views.generic import (
     CreateView,
@@ -14,7 +15,7 @@ from django.views.generic import (
 )
 
 from .forms import CategoryForm, LoginForm, ProfileForm, SignUpForm, SoundForm
-from .models import Category, Sound, UserProfile, UserSetting
+from .models import Category, Favorite, Sound, UserProfile, UserSetting
 
 
 class SignUpView(CreateView):
@@ -159,8 +160,16 @@ def can_modify_sound(user, sound):
     return user.is_staff
 
 
+def visible_sounds(user):
+    """Admins see every sound. Users see built-in sounds plus their own."""
+    sounds = Sound.objects.select_related("category", "uploaded_by")
+    if not user.is_staff:
+        sounds = sounds.filter(Q(is_custom=False) | Q(uploaded_by=user))
+    return sounds
+
+
 class SoundListView(LoginRequiredMixin, ListView):
-    """Admins see every sound. Users see built-in sounds plus their own.
+    """The sound library.
 
     Supports ?category=<id> and ?q=<text> (matches the title or the category name).
     """
@@ -172,10 +181,7 @@ class SoundListView(LoginRequiredMixin, ListView):
         return self.request.GET.get("q", "").strip()[:MAX_SEARCH_LENGTH]
 
     def get_queryset(self):
-        user = self.request.user
-        sounds = Sound.objects.select_related("category", "uploaded_by")
-        if not user.is_staff:
-            sounds = sounds.filter(Q(is_custom=False) | Q(uploaded_by=user))
+        sounds = visible_sounds(self.request.user)
 
         category_id = self.request.GET.get("category")
         if category_id and category_id.isdigit():
@@ -190,9 +196,15 @@ class SoundListView(LoginRequiredMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
+        favorite_ids = set(
+            Favorite.objects.filter(user=self.request.user).values_list(
+                "sound_id", flat=True
+            )
+        )
         sounds = list(context["sounds"])
         for sound in sounds:
             sound.can_modify = can_modify_sound(self.request.user, sound)
+            sound.is_favorite = sound.pk in favorite_ids
         context["sounds"] = sounds
         context["categories"] = Category.objects.all()
         context["selected_category"] = self.request.GET.get("category", "")
@@ -258,6 +270,46 @@ class SoundDeleteView(SoundOwnerMixin, DeleteView):
         audio_file.delete(save=False)  # also remove the file from media storage
         messages.success(self.request, "Sound deleted.")
         return response
+
+
+# ---------- Favorites ----------
+
+class FavoriteToggleView(LoginRequiredMixin, View):
+    """POST only: adds the sound to the user's favorites, or removes it if already there."""
+
+    http_method_names = ["post"]
+
+    def post(self, request, pk):
+        # Only sounds this user is allowed to see can be favorited.
+        sound = get_object_or_404(visible_sounds(request.user), pk=pk)
+
+        favorite, created = Favorite.objects.get_or_create(user=request.user, sound=sound)
+        if created:
+            messages.success(request, f"Added \"{sound.title}\" to your favorites.")
+        else:
+            favorite.delete()
+            messages.info(request, f"Removed \"{sound.title}\" from your favorites.")
+
+        next_url = request.POST.get("next", "")
+        if not url_has_allowed_host_and_scheme(
+            next_url,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+            next_url = reverse("sound_list")
+        return redirect(next_url)
+
+
+class FavoriteListView(LoginRequiredMixin, ListView):
+    """Shows only the logged-in user's own favorites."""
+
+    template_name = "accounts/favorite_list.html"
+    context_object_name = "favorites"
+
+    def get_queryset(self):
+        return Favorite.objects.filter(user=self.request.user).select_related(
+            "sound__category", "sound__uploaded_by"
+        )
 
 
 # ---------- Login / logout with messages ----------
