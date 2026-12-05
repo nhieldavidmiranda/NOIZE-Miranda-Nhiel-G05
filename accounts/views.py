@@ -330,7 +330,7 @@ class MessageLogoutView(auth_views.LogoutView):
         response = super().post(request, *args, **kwargs)
         messages.info(request, "You have been logged out.")
         return response
-    
+
 
 # ---------- Landing page ----------
 
@@ -344,3 +344,25 @@ class HomeView(TemplateView):
         context["sound_count"] = Sound.objects.filter(is_custom=False).count()
         context["category_count"] = Category.objects.count()
         return context
+
+
+# ---------- Theme ----------
+
+class ThemeToggleView(LoginRequiredMixin, View):
+    """POST only: switches the logged-in user's saved theme between light and dark."""
+
+    http_method_names = ["post"]
+
+    def post(self, request):
+        setting, _ = UserSetting.objects.get_or_create(user=request.user)
+        setting.theme = "dark" if setting.theme == "light" else "light"
+        setting.save(update_fields=["theme"])
+
+        next_url = request.POST.get("next", "")
+        if not url_has_allowed_host_and_scheme(
+            next_url,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+            next_url = reverse("home")
+        return redirect(next_url)
