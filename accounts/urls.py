@@ -18,6 +18,7 @@ from .views import (
     SoundDeleteView,
     SoundListView,
     SoundUpdateView,
+    ThemeToggleView,
     UserDashboardView,
 )
 
@@ -46,4 +47,7 @@ urlpatterns = [
     # Favorites
     path("favorites/", FavoriteListView.as_view(), name="favorite_list"),
     path("sounds/<int:pk>/favorite/", FavoriteToggleView.as_view(), name="favorite_toggle"),
+
+    # Theme
+    path("theme/toggle/", ThemeToggleView.as_view(), name="theme_toggle"),
 ]
