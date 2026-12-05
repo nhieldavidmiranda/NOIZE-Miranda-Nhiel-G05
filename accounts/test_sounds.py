@@ -228,3 +228,54 @@ class CategoryTests(MediaTestCase):
         response = self.client.post(url)
         self.assertRedirects(response, reverse("category_list"))
         self.assertFalse(Category.objects.filter(pk=self.category.pk).exists())
+        
+
+class SoundSearchTests(MediaTestCase):
+    def setUp(self):
+        self.animals = Category.objects.create(name="Animals")
+        self.music = Category.objects.create(name="Music")
+        self.alice = make_user("alice")
+        self.bob = make_user("bob")
+        make_sound("Dog Bark", self.animals)
+        make_sound("Cat Meow", self.animals)
+        make_sound("Gong", self.music)
+        make_sound("Bob Dog Secret", self.animals, owner=self.bob)
+        self.client.login(username="alice", password=PASSWORD)
+
+    def titles(self, **params):
+        response = self.client.get(reverse("sound_list"), params)
+        self.assertEqual(response.status_code, 200)
+        return sorted(sound.title for sound in response.context["sounds"])
+
+    def test_search_finds_sound_by_title(self):
+        self.assertEqual(self.titles(q="dog"), ["Dog Bark"])
+
+    def test_search_ignores_letter_case(self):
+        self.assertEqual(self.titles(q="DOG"), ["Dog Bark"])
+
+    def test_search_matches_category_name(self):
+        self.assertEqual(self.titles(q="anim"), ["Cat Meow", "Dog Bark"])
+
+    def test_search_with_no_match_returns_nothing(self):
+        self.assertEqual(self.titles(q="zzzz"), [])
+
+    def test_search_combines_with_category_filter(self):
+        self.assertEqual(self.titles(q="dog", category=self.music.pk), [])
+        self.assertEqual(self.titles(q="dog", category=self.animals.pk), ["Dog Bark"])
+
+    def test_search_never_shows_another_users_sound(self):
+        self.assertNotIn("Bob Dog Secret", self.titles(q="dog"))
+
+    def test_blank_search_shows_everything_allowed(self):
+        self.assertEqual(self.titles(q="   "), ["Cat Meow", "Dog Bark", "Gong"])
+
+    def test_special_characters_and_long_text_do_not_crash(self):
+        for text in ["%", "_", "'", '"; DROP TABLE sound;--', "<script>x</script>", "a" * 500]:
+            with self.subTest(text=text[:20]):
+                self.titles(q=text)
+
+    def test_search_requires_login(self):
+        self.client.logout()
+        url = reverse("sound_list")
+        response = self.client.get(url, {"q": "dog"})
+        self.assertRedirects(response, f"{reverse('login')}?next={url}%3Fq%3Ddog")
