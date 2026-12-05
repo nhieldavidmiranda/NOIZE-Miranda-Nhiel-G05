@@ -5,7 +5,10 @@
 {% block content %}
 <div class="d-flex justify-content-between align-items-center mb-3">
   <h3 class="mb-0">Sound library</h3>
-  <a class="btn btn-dark btn-sm" href="{% url 'sound_add' %}">+ Add sound</a>
+  <div class="d-flex gap-2">
+    <a class="btn btn-outline-dark btn-sm" href="{% url 'favorite_list' %}">&#9733; Favorites</a>
+    <a class="btn btn-dark btn-sm" href="{% url 'sound_add' %}">+ Add sound</a>
+  </div>
 </div>
 
 <form method="get" class="mb-3">
@@ -53,14 +56,26 @@
           {% endif %}
         </div>
 
-        {% if sound.can_modify %}
-          <div class="text-nowrap">
+        <div class="text-nowrap d-flex gap-1">
+          <form method="post" action="{% url 'favorite_toggle' sound.pk %}" class="m-0">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            {% if sound.is_favorite %}
+              <button class="btn btn-warning btn-sm" type="submit"
+                      title="Remove from favorites">&#9733;</button>
+            {% else %}
+              <button class="btn btn-outline-warning btn-sm" type="submit"
+                      title="Add to favorites">&#9734;</button>
+            {% endif %}
+          </form>
+
+          {% if sound.can_modify %}
             <a class="btn btn-outline-secondary btn-sm"
                href="{% url 'sound_edit' sound.pk %}">Edit</a>
             <a class="btn btn-outline-danger btn-sm"
                href="{% url 'sound_delete' sound.pk %}">Delete</a>
-          </div>
-        {% endif %}
+          {% endif %}
+        </div>
       </div>
 
       <audio controls preload="none" class="w-100">

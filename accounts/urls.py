@@ -7,6 +7,8 @@ from .views import (
     CategoryListView,
     CategoryUpdateView,
     DashboardRedirectView,
+    FavoriteListView,
+    FavoriteToggleView,
     MessageLoginView,
     MessageLogoutView,
     ProfileView,
@@ -38,4 +40,8 @@ urlpatterns = [
     path("sounds/add/", SoundCreateView.as_view(), name="sound_add"),
     path("sounds/<int:pk>/edit/", SoundUpdateView.as_view(), name="sound_edit"),
     path("sounds/<int:pk>/delete/", SoundDeleteView.as_view(), name="sound_delete"),
+
+    # Favorites
+    path("favorites/", FavoriteListView.as_view(), name="favorite_list"),
+    path("sounds/<int:pk>/favorite/", FavoriteToggleView.as_view(), name="favorite_toggle"),
 ]
