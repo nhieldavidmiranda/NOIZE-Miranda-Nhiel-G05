@@ -9,18 +9,30 @@
 </div>
 
 <form method="get" class="mb-3">
-  <div class="input-group">
-    <select name="category" class="form-select">
-      <option value="">All categories</option>
-      {% for category in categories %}
-        <option value="{{ category.pk }}"
-                {% if selected_category == category.pk|stringformat:"s" %}selected{% endif %}>
-          {{ category.name }}
-        </option>
-      {% endfor %}
-    </select>
-    <button class="btn btn-outline-secondary" type="submit">Filter</button>
+  <div class="row g-2">
+    <div class="col-12 col-md-5">
+      <input type="search" name="q" value="{{ search_query }}"
+             class="form-control" placeholder="Search by title or category"
+             maxlength="100">
+    </div>
+    <div class="col-8 col-md-4">
+      <select name="category" class="form-select">
+        <option value="">All categories</option>
+        {% for category in categories %}
+          <option value="{{ category.pk }}"
+                  {% if selected_category == category.pk|stringformat:"s" %}selected{% endif %}>
+            {{ category.name }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-4 col-md-3 d-grid">
+      <button class="btn btn-outline-secondary" type="submit">Search</button>
+    </div>
   </div>
+  {% if search_query or selected_category %}
+    <a class="d-inline-block mt-2 small" href="{% url 'sound_list' %}">Clear search and filters</a>
+  {% endif %}
 </form>
 
 {% for sound in sounds %}
@@ -60,8 +72,13 @@
 {% empty %}
   <div class="card shadow-sm">
     <div class="card-body text-center text-muted py-4">
-      No sounds here yet.
-      <a href="{% url 'sound_add' %}">Add the first one.</a>
+      {% if search_query or selected_category %}
+        No sounds match your search.
+        <a href="{% url 'sound_list' %}">Clear search and filters</a>
+      {% else %}
+        No sounds here yet.
+        <a href="{% url 'sound_add' %}">Add the first one.</a>
+      {% endif %}
     </div>
   </div>
 {% endfor %}

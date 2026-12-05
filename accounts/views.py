@@ -149,6 +149,9 @@ class CategoryDeleteView(AdminRequiredMixin, DeleteView):
 
 # ---------- Sounds ----------
 
+MAX_SEARCH_LENGTH = 100
+
+
 def can_modify_sound(user, sound):
     """BR-09: only the owner may change a custom sound; only admins change built-in ones."""
     if sound.is_custom:
@@ -157,10 +160,16 @@ def can_modify_sound(user, sound):
 
 
 class SoundListView(LoginRequiredMixin, ListView):
-    """Admins see every sound. Users see built-in sounds plus their own."""
+    """Admins see every sound. Users see built-in sounds plus their own.
+
+    Supports ?category=<id> and ?q=<text> (matches the title or the category name).
+    """
 
     template_name = "accounts/sound_list.html"
     context_object_name = "sounds"
+
+    def get_search_query(self):
+        return self.request.GET.get("q", "").strip()[:MAX_SEARCH_LENGTH]
 
     def get_queryset(self):
         user = self.request.user
@@ -171,6 +180,12 @@ class SoundListView(LoginRequiredMixin, ListView):
         category_id = self.request.GET.get("category")
         if category_id and category_id.isdigit():
             sounds = sounds.filter(category_id=int(category_id))
+
+        search = self.get_search_query()
+        if search:
+            sounds = sounds.filter(
+                Q(title__icontains=search) | Q(category__name__icontains=search)
+            )
         return sounds
 
     def get_context_data(self, **kwargs):
@@ -181,6 +196,7 @@ class SoundListView(LoginRequiredMixin, ListView):
         context["sounds"] = sounds
         context["categories"] = Category.objects.all()
         context["selected_category"] = self.request.GET.get("category", "")
+        context["search_query"] = self.get_search_query()
         return context
 
 
