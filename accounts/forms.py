@@ -217,3 +217,29 @@ class SoundForm(BootstrapMixin, forms.ModelForm):
         if commit:
             sound.save()
         return sound
+
+    
+
+class PlaybackSettingsForm(BootstrapMixin, forms.ModelForm):
+    """Lets a user choose the default volume and loop behaviour of the players."""
+
+    class Meta:
+        model = UserSetting
+        fields = ("default_volume", "loop_playback")
+        labels = {
+            "default_volume": "Default volume (0 to 100)",
+            "loop_playback": "Loop sounds when they finish",
+        }
+        widgets = {
+            "default_volume": forms.NumberInput(attrs={"min": 0, "max": 100}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["loop_playback"].widget.attrs["class"] = "form-check-input"
+
+    def clean_default_volume(self):
+        volume = self.cleaned_data["default_volume"]
+        if volume is None or not 0 <= volume <= 100:
+            raise forms.ValidationError("Volume must be a number from 0 to 100.")
+        return volume

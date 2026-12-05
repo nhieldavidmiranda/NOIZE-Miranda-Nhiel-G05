@@ -1,0 +1,38 @@
+{% extends 'base.html' %}
+
+{% block title %}Settings | NOIZE{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm">
+  <div class="card-body">
+    <h3 class="mb-1">Playback settings</h3>
+    <p class="text-muted">
+      These apply to the audio players in your library and favorites.
+      The light/dark theme is switched with the button in the top bar.
+    </p>
+
+    <form method="post" novalidate>
+      {% csrf_token %}
+
+      {% for error in form.non_field_errors %}
+        <div class="alert alert-danger">{{ error }}</div>
+      {% endfor %}
+
+      <div class="mb-3">
+        <label class="form-label" for="{{ form.default_volume.id_for_label }}">{{ form.default_volume.label }}</label>
+        {{ form.default_volume }}
+        {% for error in form.default_volume.errors %}
+          <div class="text-danger small">{{ error }}</div>
+        {% endfor %}
+      </div>
+
+      <div class="form-check mb-3">
+        {{ form.loop_playback }}
+        <label class="form-check-label" for="{{ form.loop_playback.id_for_label }}">{{ form.loop_playback.label }}</label>
+      </div>
+
+      <button class="btn btn-dark w-100" type="submit">Save settings</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
