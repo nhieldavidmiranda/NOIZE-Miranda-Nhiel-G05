@@ -104,9 +104,17 @@ class Sound(models.Model):
                 ),
                 name="chk_sound_custom_has_owner",
             ),
+            # A user cannot have two custom sounds with the same title (any letter case).
             models.UniqueConstraint(
-                fields=["uploaded_by", "title"],
-                name="uq_sound_owner_title",
+                "uploaded_by",
+                Lower("title"),
+                name="uq_sound_owner_title_ci",
+            ),
+            # Built-in sounds (no owner) cannot share a title either.
+            models.UniqueConstraint(
+                Lower("title"),
+                condition=models.Q(uploaded_by__isnull=True),
+                name="uq_builtin_sound_title_ci",
             ),
         ]
 
