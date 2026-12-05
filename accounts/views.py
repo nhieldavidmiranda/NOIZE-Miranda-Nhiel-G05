@@ -14,7 +14,14 @@ from django.views.generic import (
     UpdateView,
 )
 
-from .forms import CategoryForm, LoginForm, ProfileForm, SignUpForm, SoundForm
+from .forms import (
+    CategoryForm,
+    LoginForm,
+    PlaybackSettingsForm,
+    ProfileForm,
+    SignUpForm,
+    SoundForm,
+)
 from .models import Category, Favorite, Sound, UserProfile, UserSetting
 
 
@@ -366,3 +373,25 @@ class ThemeToggleView(LoginRequiredMixin, View):
         ):
             next_url = reverse("home")
         return redirect(next_url)
+    
+
+# ---------- Playback settings ----------
+
+class PlaybackSettingsView(LoginRequiredMixin, UpdateView):
+    """Lets a logged-in user edit ONLY their own playback settings."""
+
+    form_class = PlaybackSettingsForm
+    template_name = "accounts/settings.html"
+    success_url = reverse_lazy("playback_settings")
+
+    def get_object(self, queryset=None):
+        setting, _ = UserSetting.objects.get_or_create(user=self.request.user)
+        return setting
+
+    def form_valid(self, form):
+        messages.success(self.request, "Settings saved.")
+        return super().form_valid(form)
+
+    def form_invalid(self, form):
+        messages.error(self.request, "Please fix the errors below and try again.")
+        return super().form_invalid(form)

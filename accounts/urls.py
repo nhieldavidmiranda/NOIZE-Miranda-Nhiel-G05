@@ -12,6 +12,7 @@ from .views import (
     HomeView,
     MessageLoginView,
     MessageLogoutView,
+    PlaybackSettingsView,
     ProfileView,
     SignUpView,
     SoundCreateView,
@@ -48,6 +49,7 @@ urlpatterns = [
     path("favorites/", FavoriteListView.as_view(), name="favorite_list"),
     path("sounds/<int:pk>/favorite/", FavoriteToggleView.as_view(), name="favorite_toggle"),
 
-    # Theme
+    # Theme and playback settings
     path("theme/toggle/", ThemeToggleView.as_view(), name="theme_toggle"),
+    path("settings/", PlaybackSettingsView.as_view(), name="playback_settings"),
 ]
