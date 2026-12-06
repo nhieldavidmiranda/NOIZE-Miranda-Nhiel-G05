@@ -35,6 +35,10 @@ if not DEBUG and not SECRET_KEY:
 ALLOWED_HOSTS = env_list("ALLOWED_HOSTS", "localhost,127.0.0.1")
 CSRF_TRUSTED_ORIGINS = ["https://*.app.github.dev"] + env_list("CSRF_TRUSTED_ORIGINS")
 
+if not IS_PRODUCTION:
+    # Codespaces' port forwarding can make the browser's Origin look like localhost.
+    CSRF_TRUSTED_ORIGINS += ["http://localhost:8000", "http://127.0.0.1:8000"]
+
 if RENDER_HOSTNAME:
     ALLOWED_HOSTS.append(RENDER_HOSTNAME)
     CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_HOSTNAME}")
