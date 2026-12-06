@@ -2,8 +2,10 @@
 Django settings for config project.
 """
 
-from pathlib import Path
 import os
+import sys
+from pathlib import Path
+
 from dotenv import load_dotenv
 from django.contrib.messages import constants as message_constants
 from django.core.exceptions import ImproperlyConfigured
@@ -143,10 +145,57 @@ STORAGES = {
 }
 
 
-# Media files (uploads)
+# Media files (uploaded sounds and profile photos)
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+
+# Supabase Storage (S3-compatible). Turned on with USE_SUPABASE_STORAGE=True.
+# It is always off while running the automated tests, so tests never write
+# files into the real bucket.
+USE_SUPABASE_STORAGE = (
+    os.getenv("USE_SUPABASE_STORAGE", "False").strip().lower() == "true"
+    and "test" not in sys.argv
+)
+
+if USE_SUPABASE_STORAGE:
+    _required = [
+        "SUPABASE_S3_ENDPOINT",
+        "SUPABASE_S3_ACCESS_KEY_ID",
+        "SUPABASE_S3_SECRET_ACCESS_KEY",
+        "SUPABASE_STORAGE_BUCKET",
+        "SUPABASE_PUBLIC_URL",
+    ]
+    _missing = [name for name in _required if not os.getenv(name)]
+    if _missing:
+        raise ImproperlyConfigured(
+            "USE_SUPABASE_STORAGE is on but these are missing: " + ", ".join(_missing)
+        )
+
+    # Some S3-compatible services reject boto3's newer default checksum headers.
+    os.environ.setdefault("AWS_REQUEST_CHECKSUM_CALCULATION", "when_required")
+    os.environ.setdefault("AWS_RESPONSE_CHECKSUM_VALIDATION", "when_required")
+
+    SUPABASE_PUBLIC_URL = os.getenv("SUPABASE_PUBLIC_URL").rstrip("/")
+
+    STORAGES["default"] = {
+        "BACKEND": "storages.backends.s3.S3Storage",
+        "OPTIONS": {
+            "bucket_name": os.getenv("SUPABASE_STORAGE_BUCKET"),
+            "endpoint_url": os.getenv("SUPABASE_S3_ENDPOINT"),
+            "region_name": os.getenv("SUPABASE_S3_REGION", "ap-southeast-2"),
+            "access_key": os.getenv("SUPABASE_S3_ACCESS_KEY_ID"),
+            "secret_key": os.getenv("SUPABASE_S3_SECRET_ACCESS_KEY"),
+            "addressing_style": "path",
+            "signature_version": "s3v4",
+            "querystring_auth": False,  # the bucket is public, so plain links work
+            "default_acl": None,
+            "file_overwrite": False,  # never replace a file that has the same name
+            "custom_domain": SUPABASE_PUBLIC_URL.replace("https://", "", 1),
+            "url_protocol": "https:",
+        },
+    }
+    MEDIA_URL = f"{SUPABASE_PUBLIC_URL}/"
 
 
 # Email
